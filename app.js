@@ -1,69 +1,217 @@
 
-const shops = [
-    { name: "Fresh Mart", location: "Chennai", status: "OPEN", time: "9 AM - 9 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Sri Stores", location: "Tambaram", status: "CLOSED", time: "10 AM - 8 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" },
-    { name: "City Supermarket", location: "Velachery", status: "OPEN", time: "8 AM - 10 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Reliance Smart", location: "Chromepet", status: "OPEN", time: "9 AM - 10 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" },
-    { name: "More Supermarket", location: "Pallavaram", status: "CLOSED", time: "10 AM - 9 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Nilgiris", location: "Adyar", status: "OPEN", time: "8 AM - 9 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" },
-    { name: "DMart", location: "Porur", status: "OPEN", time: "8 AM - 10 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Amma Stores", location: "Guindy", status: "OPEN", time: "9 AM - 9 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" },
-    { name: "Daily Needs", location: "T Nagar", status: "CLOSED", time: "10 AM - 8 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Green Supermarket", location: "Anna Nagar", status: "OPEN", time: "8 AM - 10 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" },
-    { name: "Smart Bazaar", location: "Perungudi", status: "OPEN", time: "9 AM - 10 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Family Mart", location: "Mylapore", status: "CLOSED", time: "10 AM - 9 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" },
-    { name: "Fresh Basket", location: "Sholinganallur", status: "OPEN", time: "8 AM - 9 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Kumar Stores", location: "Madipakkam", status: "OPEN", time: "9 AM - 9 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" },
-    { name: "Grand Mart", location: "Thiruvanmiyur", status: "CLOSED", time: "10 AM - 10 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Super Daily", location: "Ambattur", status: "OPEN", time: "8 AM - 10 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" },
-    { name: "City Fresh", location: "Avadi", status: "OPEN", time: "9 AM - 9 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Happy Stores", location: "Porur", status: "CLOSED", time: "10 AM - 8 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" },
-    { name: "Quick Mart", location: "Nungambakkam", status: "OPEN", time: "8 AM - 10 PM", image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=600" },
-    { name: "Best Supermarket", location: "Medavakkam", status: "OPEN", time: "9 AM - 9 PM", image: "https://images.unsplash.com/photo-1604719312566-8912e9c8a213?w=600" }
-];
+// ShopNow - Location Based Shop Search
 
-function displayShops(list = shops) {
-    const shopList = document.getElementById("shopList");
+async function loadOpeningHoursLibrary() {
+    if (window.opening_hours) return;
 
-    if (!shopList) return;
+    if (window.openingHoursLoading) {
+        return window.openingHoursLoading;
+    }
 
-    shopList.innerHTML = "";
+    window.openingHoursLoading = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
 
-    if (list.length === 0) {
-        shopList.innerHTML = "<p>No shops found!</p>";
+        script.src = "https://openingh.openstreetmap.de/build/opening_hours+deps.min.js";
+
+        script.onload = resolve;
+        script.onerror = reject;
+
+        document.head.appendChild(script);
+    });
+
+    return window.openingHoursLoading;
+}
+
+
+// Search by entered location
+async function searchShops() {
+    const location = document.getElementById("searchBox").value.trim();
+
+    if (!location) {
+        document.getElementById("message").textContent =
+            "Please enter a location!";
         return;
     }
 
-    list.forEach(shop => {
-        shopList.innerHTML += `
-            <div class="shop-card">
-                <img src="${shop.image}" alt="${shop.name}"
-                     onerror="this.style.display='none'">
-                <h3>${shop.name}</h3>
-                <p>📍 Location: ${shop.location}</p>
-                <p>Status:
-                    <span class="${shop.status.toLowerCase()}">
-                        ${shop.status}
-                    </span>
-                </p>
-                <p>🕒 Timing: ${shop.time}</p>
-            </div>
-        `;
-    });
+    const message = document.getElementById("message");
+    message.textContent = "Searching location...";
+
+    try {
+        const url =
+            "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" +
+            encodeURIComponent(location);
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!data.length) {
+            message.textContent = "Location not found!";
+            return;
+        }
+
+        await findNearbyShops(
+            Number(data[0].lat),
+            Number(data[0].lon),
+            data[0].display_name
+        );
+
+    } catch (error) {
+        message.textContent =
+            "Unable to search. Please try again.";
+    }
 }
 
-function searchShops() {
-    const search = document.getElementById("searchBox")
-        .value.toLowerCase().trim();
 
-    const filtered = shops.filter(shop =>
-        shop.name.toLowerCase().includes(search) ||
-        shop.location.toLowerCase().includes(search)
+// Use current location
+function getCurrentLocation() {
+    const message = document.getElementById("message");
+
+    if (!navigator.geolocation) {
+        message.textContent = "Location is not supported!";
+        return;
+    }
+
+    message.textContent = "Getting your location...";
+
+    navigator.geolocation.getCurrentPosition(
+        position => {
+            findNearbyShops(
+                position.coords.latitude,
+                position.coords.longitude,
+                "Your Current Location"
+            );
+        },
+        () => {
+            message.textContent =
+                "Please allow location permission!";
+        }
     );
-
-    displayShops(filtered);
 }
 
-window.onload = function () {
-    displayShops();
-};
+
+// Find nearby shops using OpenStreetMap
+async function findNearbyShops(lat, lon, placeName) {
+    const message = document.getElementById("message");
+    const shopList = document.getElementById("shopList");
+
+    message.textContent = "Finding nearby shops...";
+    shopList.innerHTML = "";
+
+    const query = `
+        [out:json][timeout:25];
+        (
+          node["shop"](around:5000,${lat},${lon});
+          way["shop"](around:5000,${lat},${lon});
+          relation["shop"](around:5000,${lat},${lon});
+        );
+        out center tags;
+    `;
+
+    try {
+        const response = await fetch(
+            "https://overpass-api.de/api/interpreter",
+            {
+                method: "POST",
+                body: new URLSearchParams({ data: query })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Shop search failed");
+        }
+
+        const data = await response.json();
+
+        await loadOpeningHoursLibrary();
+
+        const shops = data.elements;
+
+        if (shops.length === 0) {
+            message.textContent = "No shops found nearby.";
+            return;
+        }
+
+        message.textContent =
+            "Shops near: " + placeName;
+
+        shops.forEach(shop => {
+            const tags = shop.tags || {};
+
+            const name = tags.name || "Unnamed Shop";
+            const type = tags.shop || "Shop";
+
+            const address = [
+                tags["addr:housenumber"],
+                tags["addr:street"],
+                tags["addr:suburb"],
+                tags["addr:city"]
+            ].filter(Boolean).join(", ");
+
+            const hours = tags.opening_hours || "";
+
+            let status = "Hours unavailable";
+            let statusClass = "unknown";
+
+            if (hours && window.opening_hours) {
+                try {
+                    const opening = new window.opening_hours(
+                        hours,
+                        {
+                            lat: lat,
+                            lon: lon,
+                            address: { country_code: "in" }
+                        }
+                    );
+
+                    if (opening.getUnknown()) {
+                        status = "Status unknown";
+                    } else if (opening.getState()) {
+                        status = "OPEN";
+                        statusClass = "open";
+                    } else {
+                        status = "CLOSED";
+                        statusClass = "closed";
+                    }
+
+                } catch (error) {
+                    status = "Hours unavailable";
+                }
+            }
+
+            const card = document.createElement("div");
+            card.className = "shop-card";
+
+            const title = document.createElement("h3");
+            title.textContent = name;
+
+            const locationText = document.createElement("p");
+            locationText.textContent =
+                "Location: " + (address || "Address unavailable");
+
+            const typeText = document.createElement("p");
+            typeText.textContent = "Shop Type: " + type;
+
+            const statusText = document.createElement("p");
+            statusText.textContent = "Status: " + status;
+            statusText.className = statusClass;
+
+            const hoursText = document.createElement("p");
+            hoursText.textContent =
+                "Opening Hours: " + (hours || "Not available");
+
+            card.append(
+                title,
+                locationText,
+                typeText,
+                statusText,
+                hoursText
+            );
+
+            shopList.appendChild(card);
+        });
+
+    } catch (error) {
+        message.textContent =
+            "Unable to load shops. Please try again later.";
+    }
+}

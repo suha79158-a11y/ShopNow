@@ -2,24 +2,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2563eb">
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ShopNow App</title>
+    <title>ShopNow</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
-<script>
-if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js");
-    });
-}
-</script>
-
 <body>
 
 <header>
@@ -28,18 +15,21 @@ if ("serviceWorker" in navigator) {
 </header>
 
 <div class="container">
-
-    <h2>Find Your Shop</h2>
+    <h2>Find Shops Near You</h2>
 
     <input
         type="text"
         id="searchBox"
-        placeholder="Search shop or location..."
-        oninput="searchShops()"
+        placeholder="Enter city or location..."
     >
 
-    <div id="shopList"></div>
+    <button onclick="searchShops()">Search Location</button>
 
+    <button onclick="getCurrentLocation()">Current Location</button>
+
+    <p id="message"></p>
+
+    <div id="shopList"></div>
 </div>
 
 <script src="app.js"></script>
